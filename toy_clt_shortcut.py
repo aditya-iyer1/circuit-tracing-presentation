@@ -407,7 +407,14 @@ def main():
         fig.savefig(os.path.join(OUT, "sparsity_sweep.png"), dpi=200)
         plt.close(fig)
 
-    with open(os.path.join(OUT, "results.json"), "w") as f:
+    path = os.path.join(OUT, "results.json")
+    if args.quick and os.path.exists(path):
+        # keep the sweep from the last full run
+        with open(path) as f:
+            old = json.load(f)
+        if "sweep" in old:
+            results["sweep"] = old["sweep"]
+    with open(path, "w") as f:
         json.dump(results, f, indent=2)
     print(f"\nFigures and results.json written to {OUT}")
 
