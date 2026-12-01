@@ -8,6 +8,18 @@ DSC 291 paper-leading demos. Nothing here needs a GPU.
 | 2. Case audit | Graph quality across 10–12 prompts, per-layer transcoder (PLT) vs cross-layer transcoder (CLT) | Neuronpedia; fill in `case_audit.csv` |
 | 3. Toy break-test | Does a CLT hide an intermediate step that we *know* exists? | `toy_clt_shortcut.py`, CPU, ~2 min |
 
+## Reading the case-audit graphs (Demo 2)
+
+Each Neuronpedia graph is a public JSON file. Its URL comes from `https://www.neuronpedia.org/api/graph/gemma-2-2b/<slug>`.
+
+```bash
+.venv/bin/python audit/graph_scores.py graph.json            # outputs, replacement/completeness, top inputs
+.venv/bin/python audit/graph_trace.py gemmascope-transcoder-16k graph.json   # labeled two-hop trace (or clt-hp)
+```
+
+`graph_scores.py` reimplements circuit-tracer's `compute_graph_scores` on the pruned graph. It matches the
+scores Neuronpedia displays on all five graphs I checked.
+
 ## Running the toy (Demo 3)
 
 ```bash
