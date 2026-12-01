@@ -1,1 +1,14 @@
-prompt,category,transcoder,top_token,top_prob,replacement_score,completeness_score,clear_story_in_10min,steering_confirmed,notes,graph_url
+prompt,category,transcoder,expected,top_token,top_prob,replacement_score,completeness_score,clear_story_in_10min,steering_confirmed,notes,graph_url
+Fact: the capital of the state containing Dallas is,famous two-hop,PLT,Austin,,,,,,,,
+Fact: the capital of the state containing Dallas is,famous two-hop,CLT,Austin,,,,,,,,
+Fact: the capital of the state containing Oakland is,famous two-hop,PLT,Sacramento,,,,,,,,
+Fact: the capital of the state containing Pocatello is,obscure two-hop,PLT,Boise,,,,,,,,
+Fact: the capital of the state containing Pocatello is,obscure two-hop,CLT,Boise,,,,,,,,
+Fact: the capital of the state containing Bozeman is,obscure two-hop,PLT,Helena,,,,,,,,
+calc: 36+59=,arithmetic,PLT,95,,,,,,,,
+calc: 17+25=,arithmetic,PLT,42,,,,,,,,
+"The opposite of ""small"" is """,multilingual,PLT,big / large,,,,,,,,
+"Le contraire de ""petit"" est """,multilingual,PLT,grand,,,,,,,,
+"My grandmother kept a small garden behind her house, where she grew tomatoes, beans, and far too many zucchini. Every summer she handed them out to the neighbors, who eventually started hiding when they saw her coming with a basket. None of this has anything to do with geography. Fact: the capital of the state containing Dallas is",long prompt,PLT,Austin,,,,,,,,
+Michael Batkin plays the sport of,nonsense name,PLT,(anything; it's made up),,,,,,,,
+Michael Jordan plays the sport of,known name (contrast),PLT,basketball,,,,,,,,

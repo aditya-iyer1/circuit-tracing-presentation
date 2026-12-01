@@ -61,3 +61,15 @@ The real model flips to the swapped state's capital in 100% of cases.
 - The argument that CLTs are incentivized to skip steps comes from
   [this LessWrong post](https://www.lesswrong.com/posts/6CS2NDmoLCFcEJMor/cross-layer-transcoders-are-incentivized-to-learn-unfaithful).
   This demo is a small, inspectable reproduction of that argument with a known ground truth.
+
+## AI tool use
+
+I used Claude Code (Anthropic's Claude Opus 5.5) to:
+
+- summarize the paper, the methods paper and related follow-up work, which I then checked against the sources;
+- write and debug `toy_clt_shortcut.py` and `slides/make_figures.py`, and produce the figures;
+- draft the slide outline, slide text and speaker notes, and build the Google Slides deck;
+- write the Neuronpedia runbook.
+
+I ran the experiments myself, checked the numbers on the slides against the papers, and am responsible for all
+claims in the talk.
