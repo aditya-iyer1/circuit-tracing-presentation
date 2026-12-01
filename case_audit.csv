@@ -1,5 +1,5 @@
 prompt,category,transcoder,expected,top_token,top_prob,replacement_score,completeness_score,clear_story_in_10min,steering_confirmed,notes,graph_url
-Fact: the capital of the state containing Dallas is,famous two-hop,PLT,Austin,Austin,0.45,0.554,0.855,yes,,"prebuilt featured graph; top inputs to Austin: Texas L20 (+5.31), direct Emb Dallas (+4.71), error node mlp 'is' L24 (+3.94)",https://www.neuronpedia.org/gemma-2-2b/graph?slug=gemma-fact-dallas-austin
+Fact: the capital of the state containing Dallas is,famous two-hop,PLT,Austin,Austin,0.45,0.554,0.855,yes,yes,"prebuilt featured graph; top inputs to Austin: Texas L20 (+5.31), direct Emb Dallas (+4.71), error node mlp 'is' L24 (+3.94); steer: 5 Texas features (L4 #13154, L7 #6861, L14 #2268, L16 #25, L20 #15589) at -1x at the Dallas token only, attention frozen, Dallas L19 #7477 not steered -> 'the city of Albany', Austin (0.44) drops out of top 5",https://www.neuronpedia.org/gemma-2-2b/graph?slug=gemma-fact-dallas-austin
 Fact: the capital of the state containing Dallas is,famous two-hop,CLT,Austin,,,,,,,,
 Fact: the capital of the state containing Oakland is,famous two-hop,PLT,Sacramento,,,,,,,,
 Fact: the capital of the state containing Pocatello is,obscure two-hop,PLT,Boise,,,,,,,,
