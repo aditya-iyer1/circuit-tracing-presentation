@@ -255,7 +255,7 @@ def feature_labels(gt, tc):
             if layer == 1:
                 st = (tc.dec11[f] @ gt.S.T)
                 if st.abs().max() > 0.3:
-                    writes.append(f"state:{STATE_NAMES[st.argmax().item()]}")
+                    writes.append(f"state {STATE_NAMES[st.argmax().item()]}")
                 if tc.cross_layer:
                     cap = tc.dec12[f] @ gt.K.T
                     if cap.abs().max() > 0.3:
@@ -264,7 +264,7 @@ def feature_labels(gt, tc):
                 cap = tc.dec22[f] @ gt.K.T
                 if cap.abs().max() > 0.3:
                     writes.append(f"say {CAPITALS[cap.argmax().item()]}")
-            labels[(layer, f)] = reads + ("\n→ " + ", ".join(writes) if writes else "")
+            labels[(layer, f)] = reads + "".join(f"\n→ {w}" for w in writes)
     return labels
 
 
@@ -299,34 +299,40 @@ def draw_graph(gt, tc, city, title, path):
     f1 = [f for f in f1 if (1, f) in used]
     f2 = [g for g in f2 if (2, g) in used]
 
-    pos = {("emb", 0): (0, 0.5), ("logit", 0): (3, 0.5), ("err", 0): (2.0, 0.02)}
+    col_x = [0, 1.25, 2.7, 3.75]  # uneven spacing leaves room for the wider feature boxes
+    pos = {("emb", 0): (col_x[0], 0.5), ("logit", 0): (col_x[3], 0.5), ("err", 0): (col_x[2], 0.12)}
     for col, feats in ((1, f1), (2, f2)):
         for k, f in enumerate(feats):
-            pos[(col, f)] = (col, (k + 1) / (len(feats) + 1))
+            pos[(col, f)] = (col_x[col], (k + 1) / (len(feats) + 1))
 
-    fig, ax = plt.subplots(figsize=(6.4, 2.6 + 0.5 * max(len(f1), len(f2), 1)))
-    for s, d, w in edges:
-        (x_a, y_a), (x_b, y_b) = pos[s], pos[d]
-        ax.annotate("", xy=(x_b - 0.3, y_b), xytext=(x_a + 0.3, y_a),
-                    arrowprops=dict(arrowstyle="-|>", lw=1 + 5 * abs(w) / wmax, mutation_scale=16,
-                                    color="#2F5D8A" if w > 0 else "#B5542D",
-                                    connectionstyle="arc3,rad=0.25" if abs(x_b - x_a) > 1.5 else "arc3"))
+    fig, ax = plt.subplots(figsize=(5.8, 1.9 + 0.55 * max(len(f1), len(f2), 1)))
+    ax.set_xlim(-0.45, 4.15)
+    ax.set_ylim(0.05, 1.08)
+    ax.axis("off")
     node_text = {("emb", 0): f'"{city}"', ("logit", 0): CAPITALS[CITY_STATE[ci]],
                  ("err", 0): f"error\n({err.item():+.2f})"}
+    boxes = {}
     for n, (x, y) in pos.items():
         if n not in used:
             continue
         text = node_text.get(n, labels.get(n, ""))
-        ax.text(x, y, text, ha="center", va="center", fontsize=11, color="#1A1A1A",
-                bbox=dict(boxstyle="round,pad=0.45", fc="white", ec="#1A1A1A", lw=1))
+        boxes[n] = ax.text(x, y, text, ha="center", va="center", fontsize=13.5, color="#1A1A1A", zorder=3,
+                           linespacing=1.25, bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#1A1A1A", lw=1))
     for col, name in ((0, "input"), (1, "layer 1"), (2, "layer 2"), (3, "output")):
-        ax.text(col, 1.08, name, ha="center", fontsize=11, color="#555555")
-    ax.set_xlim(-0.55, 3.55)
-    ax.set_ylim(-0.1, 1.14)
-    ax.axis("off")
-    ax.set_title(title, fontsize=13, color="#1A1A1A", pad=12)
+        ax.text(col_x[col], 1.02, name, ha="center", fontsize=12.5, color="#555555")
+    ax.set_title(title, fontsize=14, color="#1A1A1A", pad=4)
     fig.tight_layout()
-    fig.savefig(path, dpi=180)
+    # Arrows run from the right edge of one box to the left edge of the next.
+    fig.canvas.draw()
+    inv = ax.transData.inverted()
+    edge = {n: inv.transform(t.get_bbox_patch().get_window_extent()) for n, t in boxes.items()}
+    for s, d, w in edges:
+        (_, y_a), (_, y_b) = pos[s], pos[d]
+        ax.annotate("", xy=(edge[d][0][0], y_b), xytext=(edge[s][1][0], y_a), zorder=1,
+                    arrowprops=dict(arrowstyle="-|>", lw=1.5 + 5 * abs(w) / wmax, mutation_scale=18,
+                                    shrinkA=0, shrinkB=1, color="#2F5D8A" if w > 0 else "#B5542D",
+                                    connectionstyle="arc3,rad=0.2" if abs(pos[d][0] - pos[s][0]) > 2 else "arc3"))
+    fig.savefig(path, dpi=200)
     plt.close(fig)
 
 
@@ -379,25 +385,26 @@ def main():
                   f"{row['PLT'][1]:9.0%} {row['CLT'][1]:9.0%}")
         results["sweep"] = {"lambdas": lams, **sweep}
 
-        fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+        fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.2))
         xs = np.arange(len(lams))
         for name, color in (("PLT", "#2F5D8A"), ("CLT", "#B5542D")):
             for ax, key in zip(axes, ("share", "swap")):
                 vals = np.array(sweep[name][key])
-                ax.plot(xs, vals.mean(1), "o-", color=color, label=name)
+                ax.plot(xs, vals.mean(1), "o-", color=color, label=name, lw=2.2, ms=6)
                 ax.fill_between(xs, vals.min(1), vals.max(1), color=color, alpha=0.15)
-        axes[0].set_title("Capital logit routed through layer-2 features\n(ground truth: 100%)")
-        axes[1].set_title("Graph correctly predicts the real model's\nresponse to a state swap at layer 1")
+        axes[0].set_title("Answer routed through\nthe state step", fontsize=13)
+        axes[1].set_title("Graph predicts the real\nmodel's state swap", fontsize=13)
         for ax in axes:
             ax.set_xticks(xs, [str(l) for l in lams])
-            ax.set_xlabel("sparsity coefficient λ")
+            ax.tick_params(labelsize=11)
+            ax.set_xlabel("sparsity penalty λ", fontsize=12)
             ax.set_ylim(-0.05, 1.05)
             ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
             ax.grid(alpha=0.3)
             ax.spines[["top", "right"]].set_visible(False)
-        axes[0].legend(frameon=False)
+        axes[0].legend(frameon=False, fontsize=12, loc="lower left")
         fig.tight_layout()
-        fig.savefig(os.path.join(OUT, "sparsity_sweep.png"), dpi=180)
+        fig.savefig(os.path.join(OUT, "sparsity_sweep.png"), dpi=200)
         plt.close(fig)
 
     with open(os.path.join(OUT, "results.json"), "w") as f:
