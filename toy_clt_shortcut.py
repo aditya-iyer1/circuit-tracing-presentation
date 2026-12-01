@@ -26,6 +26,15 @@ import torch.nn as nn
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
+
+# Match the slide deck's body font when it's available (slides/fonts/).
+_FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "slides", "fonts")
+if os.path.isdir(_FONT_DIR):
+    for _f in os.listdir(_FONT_DIR):
+        font_manager.fontManager.addfont(os.path.join(_FONT_DIR, _f))
+    plt.rcParams["font.family"] = ["Didact Gothic", "DejaVu Sans"]
+plt.rcParams["savefig.transparent"] = True
 
 STATES = {
     "Texas": ("Austin", ["Dallas", "Houston", "El Paso", "Lubbock"]),
@@ -295,27 +304,27 @@ def draw_graph(gt, tc, city, title, path):
         for k, f in enumerate(feats):
             pos[(col, f)] = (col, (k + 1) / (len(feats) + 1))
 
-    fig, ax = plt.subplots(figsize=(9, 2.2 + 0.6 * max(len(f1), len(f2), 1)))
+    fig, ax = plt.subplots(figsize=(6.4, 2.6 + 0.5 * max(len(f1), len(f2), 1)))
     for s, d, w in edges:
         (x_a, y_a), (x_b, y_b) = pos[s], pos[d]
-        ax.annotate("", xy=(x_b - 0.12, y_b), xytext=(x_a + 0.12, y_a),
-                    arrowprops=dict(arrowstyle="-|>", lw=0.5 + 5 * abs(w) / wmax,
-                                    color="#2b6cb0" if w > 0 else "#c0392b", alpha=0.8,
-                                    connectionstyle="arc3,rad=0.12" if abs(x_b - x_a) > 1.5 else "arc3"))
-    node_text = {("emb", 0): f'"{city}"', ("logit", 0): f"logit:\n{CAPITALS[CITY_STATE[ci]]}",
+        ax.annotate("", xy=(x_b - 0.3, y_b), xytext=(x_a + 0.3, y_a),
+                    arrowprops=dict(arrowstyle="-|>", lw=1 + 5 * abs(w) / wmax, mutation_scale=16,
+                                    color="#2F5D8A" if w > 0 else "#B5542D",
+                                    connectionstyle="arc3,rad=0.25" if abs(x_b - x_a) > 1.5 else "arc3"))
+    node_text = {("emb", 0): f'"{city}"', ("logit", 0): CAPITALS[CITY_STATE[ci]],
                  ("err", 0): f"error\n({err.item():+.2f})"}
     for n, (x, y) in pos.items():
         if n not in used:
             continue
-        text = node_text.get(n, f"L{n[0]} #{n[1]}\n{labels.get(n, '')}")
-        ax.text(x, y, text, ha="center", va="center", fontsize=8.5,
-                bbox=dict(boxstyle="round,pad=0.35", fc="#f7f9fc", ec="#7a8aa0"))
-    for col, name in ((0, "input"), (1, "layer-1 features"), (2, "layer-2 features"), (3, "output")):
-        ax.text(col, 1.06, name, ha="center", fontsize=9, color="#555")
-    ax.set_xlim(-0.5, 3.5)
-    ax.set_ylim(-0.1, 1.12)
+        text = node_text.get(n, labels.get(n, ""))
+        ax.text(x, y, text, ha="center", va="center", fontsize=11, color="#1A1A1A",
+                bbox=dict(boxstyle="round,pad=0.45", fc="white", ec="#1A1A1A", lw=1))
+    for col, name in ((0, "input"), (1, "layer 1"), (2, "layer 2"), (3, "output")):
+        ax.text(col, 1.08, name, ha="center", fontsize=11, color="#555555")
+    ax.set_xlim(-0.55, 3.55)
+    ax.set_ylim(-0.1, 1.14)
     ax.axis("off")
-    ax.set_title(title, fontsize=11)
+    ax.set_title(title, fontsize=13, color="#1A1A1A", pad=12)
     fig.tight_layout()
     fig.savefig(path, dpi=180)
     plt.close(fig)
@@ -346,8 +355,7 @@ def main():
               f"{r['share_via_layer2']:12.0%} {r['graph_predicts_swap']:19.0%} "
               f"{r['feature_steer_success']:19.0%}")
         draw_graph(gt, tc, "Dallas",
-                   f"{name} attribution graph for \"Dallas\" → capital "
-                   f"(logit via layer-2 features: {r['share_via_layer2']:.0%})",
+                   f"{'Per-layer' if name == 'PLT' else 'Cross-layer'} transcoder ({name})",
                    os.path.join(OUT, f"graph_dallas_{name.lower()}.png"))
     print(f"\nReal model: swapping Texas→California at x1 flips the answer in "
           f"{results['PLT']['real_model_flips']:.0%} of cities.")
@@ -373,7 +381,7 @@ def main():
 
         fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
         xs = np.arange(len(lams))
-        for name, color in (("PLT", "#2b6cb0"), ("CLT", "#c05621")):
+        for name, color in (("PLT", "#2F5D8A"), ("CLT", "#B5542D")):
             for ax, key in zip(axes, ("share", "swap")):
                 vals = np.array(sweep[name][key])
                 ax.plot(xs, vals.mean(1), "o-", color=color, label=name)
